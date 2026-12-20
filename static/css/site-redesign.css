@@ -1138,6 +1138,8 @@
 
 #playground-form .playground-content {
     min-width: 0;
+    /* the grid tracks size the cards; MDL's percentage cell widths would shrink them again */
+    width: auto;
     margin: 0;
     padding: 18px 20px 20px;
     border: 1px solid var(--playground-border);

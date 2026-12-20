@@ -270,7 +270,7 @@
     padding: 5px 8px;
     border-radius: 6px;
 }
-.pg-settings #system-message { margin-bottom: 2px; }
+.pg-settings #system-message { margin-bottom: 2px; width: 100%; box-sizing: border-box; }
 .pg-settings .tg-toggle-label { margin-top: 4px; }
 @media (max-width: 839px) {
     .demo-ribbon { height: 10vh; }
@@ -343,7 +343,7 @@
                 return;
             }
             loadScript('/static/libs/select2/dist/js/select2.min.js', function () {
-                loadScript('/static/js/playground.js?v=12');
+                loadScript('/static/js/playground.js?v=13');
             });
         }
 
