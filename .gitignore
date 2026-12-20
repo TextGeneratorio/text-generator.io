@@ -68,7 +68,7 @@ monitors/codex_inference_fix.log
 monitors/*.log
 monitoring/logs/
 monitoring/runtime/
-visualbench/
+visualbench/shots/
 monitoring/*
 !monitoring/AGENTS.md
 !monitoring/README.md
@@ -86,7 +86,6 @@ llmtraining/
 !static/libs/quill.min.js
 wer_results.json
 visual_bench/
-visualbench
 
 # Large local model and media artifacts
 *.safetensors

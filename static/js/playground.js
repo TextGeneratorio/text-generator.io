@@ -121,6 +121,8 @@
     var setupFromUrl = function () {
         var params = parseQueryParams(location.search);
         if (!params.text) {
+            // First visit: load the default example so play works without typing anything.
+            setPreset(presets['Example use cases']);
             return;
         }
         let stopSequencesArray = params.stop_sequences;
@@ -171,7 +173,8 @@
     }
     var presets = {
         "Example use cases": {
-            "text": "",
+            // Start with a runnable prompt so a first visit can press play straight away.
+            "text": "Write a short, upbeat product description for a reusable coffee cup:\n",
             "number_of_results": 1,
             "max_length": 100,
             "max_sentences": 4,
@@ -717,14 +720,65 @@ fetch('https://api.text-generator.io/api/v1/feature-extraction', {
         return Array.isArray(multimodalAttachments) && multimodalAttachments.length > 0;
     }
 
+    function userIsSubscribed() {
+        return !!(window.currentUser && window.currentUser.is_subscribed);
+    }
+
     function userHasPlaygroundAccess() {
-        if (!window.currentUser) {
-            return false;
-        }
-        if (window.currentUser.is_subscribed) {
+        if (userIsSubscribed()) {
             return true;
         }
-        if (hasMultimodalAttachments() && (window.currentUser.credit_balance_cents || 0) > 0) {
+        if (!hasMultimodalAttachments()) {
+            // Text generation runs on the server's free tier (short outputs, rate limited per IP)
+            // for anyone on our own pages, so visitors can try it before signing up.
+            return true;
+        }
+        return !!(window.currentUser && (window.currentUser.credit_balance_cents || 0) > 0);
+    }
+
+    // Shown under the first free-tier results: the playground works, full-length output is the upsell.
+    function freePreviewNoticeHtml() {
+        if (userIsSubscribed()) {
+            return '';
+        }
+        var cta = window.currentUser
+            ? '<a href="/subscribe" onclick="if (window.subscriptionModal) { window.subscriptionModal.requireSubscription(\'generate full-length text\'); return false; }">Subscribe</a> for full-length output, higher limits and your API key.'
+            : '<a href="/signup" onclick="if (window.showSignupModal) { showSignupModal(); return false; }">Create a free account</a> to save your work, or <a href="/subscribe">subscribe</a> for full-length output and an API key.';
+        return '<div class="playground-free-note" style="margin:0 0 10px; padding:10px 12px; border-radius:8px; background:#fff7ed; border:1px solid #fed7aa; color:#7c2d12; font-size:14px; line-height:1.5;">'
+            + '<strong>Free preview:</strong> outputs are capped at a short length. ' + cta + '</div>';
+    }
+
+    // Map a 401/402/429 from the generate API to an upgrade prompt instead of raw JSON.
+    function renderPaywallForError(error) {
+        if (error.status === 429) {
+            renderPlaygroundAccessMessage({
+                title: 'Free preview limit reached',
+                message: 'You have used the free preview a few times in a row. Wait a minute, or subscribe for unlimited playground and API use.',
+                primaryLabel: 'See plans',
+                primaryTooltip: 'Unlimited generation, full-length output and an API key.',
+                primaryClick: "if (window.subscriptionModal) { window.subscriptionModal.requireSubscription('keep generating'); } else { window.location.href='/subscribe'; }",
+                secondaryHtml: window.currentUser ? '' : '<a href="/signup" onclick="if (window.showSignupModal) { showSignupModal(); return false; }" style="display:inline-block; padding:10px 20px; margin:5px; border-radius:4px; border:1px solid #f59e0b; color:#9a3412; text-decoration:none;">Create account</a>'
+            });
+            return true;
+        }
+        if (error.status === 402 || (error.status === 401 && window.currentUser)) {
+            renderPlaygroundAccessMessage({
+                title: 'Subscription Required',
+                message: error.message || 'Subscribe to keep generating.',
+                primaryLabel: 'Subscribe Now',
+                primaryTooltip: 'Unlimited generation, full-length output and an API key.',
+                primaryClick: "if (window.subscriptionModal) { window.subscriptionModal.requireSubscription('use the playground'); } else { window.location.href='/subscribe'; }"
+            });
+            return true;
+        }
+        if (error.status === 401) {
+            renderPlaygroundAccessMessage({
+                title: 'Sign In Required',
+                message: error.message || 'Please sign in to keep generating.',
+                primaryLabel: 'Sign In',
+                primaryTooltip: 'Open the login modal and stay on this page after authentication.',
+                primaryClick: "if (window.showLoginModal) { showLoginModal(); } else { window.location.href='/login'; }"
+            });
             return true;
         }
         return false;
@@ -974,12 +1028,13 @@ fetch('https://api.text-generator.io/api/v1/feature-extraction', {
             if (hasMultimodalAttachments()) {
                 requestPromise = submitMultimodalPlaygroundRequest();
             } else {
+                var generateHeaders = {'Content-Type': 'application/json'};
+                if (secret) {
+                    generateHeaders['secret'] = secret;
+                }
                 requestPromise = fetch('/api/v1/generate', {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'secret': secret
-                    },
+                    headers: generateHeaders,
                     body: JSON.stringify(generationSettings)
                 }).then(function (response) {
                     if (response.ok) {
@@ -993,6 +1048,16 @@ fetch('https://api.text-generator.io/api/v1/feature-extraction', {
                 $('#loading-progress').hide();
                 updatePlaygroundAccessState();
                 showResult(data)
+                if (!hasMultimodalAttachments()) {
+                    var note = freePreviewNoticeHtml();
+                    if (note) {
+                        $('#response-results').prepend(note);
+                        if (!setupSubmitForm.freeTracked) {
+                            setupSubmitForm.freeTracked = true;
+                            window.th?.('track', 'free_preview_generate', { surface: 'playground', signed_in: !!window.currentUser });
+                        }
+                    }
+                }
                 // if editor hasn't changed write results to codemirror
                 if (editor.getValue() === text) {
                     var normalizedData = normalizePlaygroundResponse(data);
@@ -1017,12 +1082,15 @@ fetch('https://api.text-generator.io/api/v1/feature-extraction', {
                 }
             }).catch(function (error) {
                 console.log(error);
+                $('#loading-progress').hide();
+                updatePlaygroundAccessState();
+                if (renderPaywallForError(error)) {
+                    return;
+                }
                 showError(
                     { error: error.message || String(error) },
                     error.status ? (error.status + ' - ' + error.statusText) : 500
                 )
-                $('#loading-progress').hide();
-                updatePlaygroundAccessState();
 
             })
             return false;
@@ -1207,7 +1275,7 @@ fetch('https://api.text-generator.io/api/v1/feature-extraction', {
           } catch (e) {
             console.error('Error in setTimeout:', e);
           }
-        }, 2000);
+        }, 0);
 
 
         $("#open-code-button").click(function (event) {
