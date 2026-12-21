@@ -1,0 +1,155 @@
+name: Security Scan
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  schedule:
+    # Daily 04:17 UTC
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-scan-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  osv-deps:
+    name: Dependency vulnerabilities (OSV)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install osv-scanner
+        run: |
+          VER="2.8.0"
+          OSV_URL="https://github.com/google/osv-scanner/releases/download/v${VER}/osv-scanner_linux_amd64"
+          curl -fsSL "$OSV_URL" -o /tmp/osv-scanner
+          chmod +x /tmp/osv-scanner
+          sudo mv /tmp/osv-scanner /usr/local/bin/osv-scanner
+          osv-scanner --version
+
+      - name: Scan dependencies (JSON report)
+        id: scan
+        continue-on-error: true
+        run: |
+          osv-scanner scan source -r --format=json --output=osv-report.json . || true
+          test -s osv-report.json || echo '{"results":[]}' > osv-report.json
+
+      - name: Upload OSV report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: osv-report
+          path: osv-report.json
+          retention-days: 14
+
+      - name: Summarize and fail on HIGH/CRITICAL
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+
+          with open("osv-report.json") as f:
+              data = json.load(f)
+
+          high_or_crit = []
+          medium = []
+          other = []
+
+          def sev_label(vuln):
+              # Prefer database_specific.severity if present
+              ds = vuln.get("database_specific") or {}
+              s = str(ds.get("severity") or "").upper()
+              if s in ("CRITICAL", "HIGH", "MODERATE", "MEDIUM", "LOW"):
+                  return "MEDIUM" if s == "MODERATE" else s
+              # Fallback to CVSS score in severity array
+              for entry in vuln.get("severity") or []:
+                  score = str(entry.get("score") or "")
+                  if score.startswith("CVSS:"):
+                      continue
+                  try:
+                      v = float(score)
+                      if v >= 9.0: return "CRITICAL"
+                      if v >= 7.0: return "HIGH"
+                      if v >= 4.0: return "MEDIUM"
+                      return "LOW"
+                  except ValueError:
+                      pass
+              return "UNKNOWN"
+
+          for res in data.get("results") or []:
+              src = (res.get("source") or {}).get("path", "?")
+              for pkg in res.get("packages") or []:
+                  pinfo = pkg.get("package") or {}
+                  pname = pinfo.get("name", "?")
+                  pver = pinfo.get("version", "?")
+                  for vuln in pkg.get("vulnerabilities") or []:
+                      vid = vuln.get("id", "?")
+                      sev = sev_label(vuln)
+                      row = f"{sev:8s} {vid} {pname}@{pver} ({src})"
+                      if sev in ("CRITICAL", "HIGH"):
+                          high_or_crit.append(row)
+                      elif sev == "MEDIUM":
+                          medium.append(row)
+                      else:
+                          other.append(row)
+
+          summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+          lines = [
+              "### OSV Dependency Scan Summary",
+              f"- CRITICAL/HIGH: **{len(high_or_crit)}**",
+              f"- MEDIUM: **{len(medium)}**",
+              f"- LOW/UNKNOWN: **{len(other)}**",
+          ]
+          if high_or_crit:
+              lines.append("\n#### CRITICAL / HIGH")
+              lines.extend(f"- `{r}`" for r in high_or_crit[:50])
+          if medium:
+              lines.append("\n#### MEDIUM")
+              lines.extend(f"- `{r}`" for r in medium[:50])
+          text = "\n".join(lines) + "\n"
+          print(text)
+          if summary_path:
+              with open(summary_path, "a") as sf:
+                  sf.write(text)
+
+          if high_or_crit:
+              sys.exit(1)
+          PY
+
+  secrets:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install gitleaks
+        run: |
+          VER="8.30.1"
+          curl -fsSL "https://github.com/gitleaks/gitleaks/releases/download/v${VER}/gitleaks_${VER}_linux_x64.tar.gz" -o /tmp/gitleaks.tgz
+          tar -xzf /tmp/gitleaks.tgz -C /usr/local/bin gitleaks
+          rm -f /tmp/gitleaks.tgz
+          gitleaks version
+
+      - name: Run gitleaks on git history
+        run: |
+          ARGS=(git --no-banner --redact --report-format json --report-path gitleaks-report.json)
+          if [ -f .gitleaks.toml ]; then
+            ARGS+=(--config .gitleaks.toml)
+          fi
+          gitleaks "${ARGS[@]}" .
+
+      - name: Upload gitleaks report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gitleaks-report
+          path: gitleaks-report.json
+          retention-days: 14
