@@ -3213,6 +3213,12 @@ from questions.winback import router as winback_router
 
 app.include_router(winback_router)
 
+from questions.free_tool_landings import LANDINGS as free_tool_landings
+from questions.free_tools import router as free_tools_router
+
+app.include_router(free_tools_router)
+templates.env.globals["free_tool_landings"] = free_tool_landings
+
 
 @app.get("/s/{share_id}")
 async def shared_result_page(request: Request, share_id: str):

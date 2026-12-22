@@ -4,12 +4,20 @@
 {% set seo_image = "https://text-generator.io/static/img/og/tools/text-generator-docs.jpg" %}
 {% set seo_app_name = "AI Text Editor" %}
 {% set seo_app_description = "Create and edit documents with AI-powered autocomplete in a WYSIWYG editor." %}
+{% set ft = free_tool_landings.get('ai-text-editor') if free_tool_landings is defined else None %}
 
 {% block headers %}
+    {% if ft and not tg_logged_in %}
+    <title>{{ ft.title }}</title>
+    <meta name="description" content="{{ ft.description }}">
+    <meta property="og:title" content="{{ ft.title }}">
+    <meta property="og:description" content="{{ ft.description }}">
+    {% else %}
     <title>AI Text Editor | Write Documents with AI Autocomplete</title>
     <meta name="description" content="Create and edit documents with AI-powered autocomplete in a clean WYSIWYG editor. Write faster and smarter with AI assistance.">
     <meta property="og:title" content="AI Text Editor | Write Documents with AI Autocomplete">
     <meta property="og:description" content="Create and edit documents with AI-powered autocomplete in a clean WYSIWYG editor.">
+    {% endif %}
     <meta property="og:url" content="https://text-generator.io/ai-text-editor">
     <meta property="og:image" content="{{ seo_image }}">
     <meta property="og:type" content="website">
@@ -122,7 +130,9 @@
 {% endblock %}
 
 {% block mainbody %}
-{% if not tg_logged_in %}
+{% if not tg_logged_in and ft %}
+{% set ft_slug = 'ai-text-editor' %}{% set ft_full = true %}{% include 'templates/tools/_free_landing.jinja2' %}
+{% elif not tg_logged_in %}
 <section style="max-width:760px;margin:48px auto;padding:32px 24px;text-align:center;box-sizing:border-box;">
     <h1 style="font-size:2.2rem;line-height:1.15;margin:0 0 14px;color:#0f172a;">AI Text Editor</h1>
     <p style="font-size:1.1rem;line-height:1.6;color:#334155;margin:0 0 24px;">Write documents with AI autocomplete that continues from your cursor, rewrite selections with one shortcut, and keep your drafts saved in your account.</p>

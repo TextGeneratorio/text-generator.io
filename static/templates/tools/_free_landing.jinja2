@@ -1,0 +1,207 @@
+{# expects: ft (landing dict), ft_slug, ft_full (bool: hero + free preview) #}
+{% set ft_order = ["domain-generator", "ai-text-editor", "prompt-optimizer", "image-captioning-ai"] %}
+<style>
+.ftl{max-width:1080px;margin:0 auto;padding:28px 20px 56px;color:#0f172a;font-size:1.02rem;line-height:1.6;box-sizing:border-box}
+.ftl *{box-sizing:border-box}
+.ftl a:not(.ftl-btn){color:#0b5cad!important;text-decoration:underline}
+.ftl .ftl-links a{text-decoration:none!important}
+.ftl-crumbs{font-size:.9rem;color:#475569;margin:0 0 18px}
+.ftl h1{font-size:clamp(2rem,4.4vw,3rem);line-height:1.1;margin:0 0 12px;letter-spacing:-.02em}
+.ftl h2{font-size:1.45rem;line-height:1.25;margin:0 0 12px}
+.ftl h3{font-size:1.08rem;margin:0 0 6px}
+.ftl-lead{font-size:1.12rem;color:#334155;max-width:760px;margin:0 0 22px}
+.ftl-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:22px;align-items:start}
+.ftl-card{background:#fff;border:1px solid #dbe3ee;border-radius:16px;padding:22px;box-shadow:0 6px 24px rgba(15,23,42,.05)}
+.ftl-card label,.ftl-label{display:block;font-weight:700;margin:0 0 6px}
+.ftl-card textarea,.ftl-card select,.ftl-card input[type=file]{width:100%;font:inherit;font-size:1rem;color:#0f172a;background:#fff;border:1px solid #94a3b8;border-radius:10px;padding:10px 12px}
+.ftl-card textarea{min-height:120px;resize:vertical}
+.ftl-hint{font-size:.88rem;color:#475569;margin:6px 0 14px}
+.ftl-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 22px;border-radius:999px;border:0;background:#0f172a;color:#fff!important;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
+.ftl-btn[disabled]{opacity:.6;cursor:wait}
+.ftl-btn--ghost{background:#fff;color:#0f172a!important;border:1px solid #94a3b8}
+.ftl-btn:focus-visible,.ftl-card textarea:focus-visible,.ftl-card select:focus-visible,.ftl-card input:focus-visible,.ftl summary:focus-visible,.ftl a:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
+.ftl-status{min-height:1.4em;margin:12px 0 0;font-size:.95rem;color:#334155}
+.ftl-status.is-error{color:#b42318}
+.ftl-out{margin-top:16px}
+.ftl-out pre{white-space:pre-wrap;word-break:break-word;background:#f1f5f9;border-radius:10px;padding:14px;margin:0 0 10px;font:inherit}
+.ftl-out ul{list-style:none;padding:0;margin:0 0 10px}
+.ftl-out li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #e2e8f0}
+.ftl-pill{font-size:.8rem;font-weight:700;border-radius:999px;padding:2px 10px;white-space:nowrap;align-self:start}
+.ftl-pill.available{background:#dcfce7;color:#14532d}.ftl-pill.taken{background:#fee2e2;color:#7f1d1d}.ftl-pill.unknown{background:#e2e8f0;color:#1e293b}
+.ftl-preview-img{max-width:100%;max-height:220px;border-radius:10px;margin:10px 0;display:block}
+.ftl-cta{background:#0f172a;color:#e2e8f0;border-radius:16px;padding:22px}
+.ftl-cta h2{color:#fff;font-size:1.2rem}
+.ftl-cta ul{margin:0 0 16px;padding-left:20px}
+.ftl-cta .ftl-btn{background:#fff;color:#0f172a!important}
+.ftl-cta .ftl-btn--ghost{background:transparent;color:#fff!important;border-color:#94a3b8}
+.ftl .ftl-cta a.ftl-inline{color:#bfdbfe!important}
+.ftl-actions{display:flex;flex-wrap:wrap;gap:10px}
+.ftl-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:0;margin:0;list-style:none;counter-reset:s}
+.ftl-steps li{background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:16px;counter-increment:s}
+.ftl-steps li::before{content:counter(s);display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#0f172a;color:#fff;font-weight:700;margin-bottom:8px}
+.ftl-sec{margin-top:40px}
+.ftl-two{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.ftl-faq details{border-bottom:1px solid #e2e8f0;padding:12px 0}
+.ftl-faq summary{cursor:pointer;font-weight:700;font-size:1.05rem}
+.ftl-faq p{margin:8px 0 0;color:#334155}
+.ftl-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;list-style:none;padding:0;margin:0}
+.ftl-links a{display:block;height:100%;border:1px solid #dbe3ee;border-radius:14px;padding:14px 16px;text-decoration:none;color:#0f172a;background:#fff}
+.ftl-links a strong{display:block;color:#0b5cad}
+.ftl-links a span{font-size:.92rem;color:#475569}
+@media (max-width:820px){.ftl-grid,.ftl-two,.ftl-steps{grid-template-columns:1fr}.ftl{padding:20px 16px 44px}}
+</style>
+<script type="application/ld+json">{{ ({"@context": "https://schema.org", "@graph": [
+  {"@type": "FAQPage", "@id": "https://text-generator.io" ~ ft.path ~ "#faq", "mainEntity": ft.faq_ld},
+  {"@type": "BreadcrumbList", "itemListElement": [
+    {"@type": "ListItem", "position": 1, "name": "Text Generator", "item": "https://text-generator.io/"},
+    {"@type": "ListItem", "position": 2, "name": "Tools", "item": "https://text-generator.io/tools"},
+    {"@type": "ListItem", "position": 3, "name": ft.name, "item": "https://text-generator.io" ~ ft.path}]}
+]}) | tojson | replace("</", "<\\/") }}</script>
+<div class="ftl" id="free-tool">
+{% if ft_full %}
+  <nav class="ftl-crumbs" aria-label="Breadcrumb"><a href="/">Text Generator</a> / <a href="/tools">Tools</a> / <span aria-current="page">{{ ft.name }}</span></nav>
+  <h1>{{ ft.h1 }}</h1>
+  <p class="ftl-lead">{{ ft.lead }}</p>
+  <div class="ftl-grid">
+    <section class="ftl-card" aria-labelledby="ftl-try-h">
+      <h2 id="ftl-try-h">Try it free, no signup</h2>
+      <form id="ftl-form" data-kind="{{ ft.try }}" novalidate>
+      {% if ft.try == 'domain' %}
+        <label for="ftl-input">Describe your business or product</label>
+        <textarea id="ftl-input" name="description" maxlength="600" required aria-describedby="ftl-hint">An app that helps small bakeries take preorders and manage pickup times.</textarea>
+        <p class="ftl-hint" id="ftl-hint">Up to 600 characters. You get up to 8 names, each checked against the registry.</p>
+        <button class="ftl-btn" type="submit">Generate domain names</button>
+      {% elif ft.try == 'edit' %}
+        <label for="ftl-input">Your text</label>
+        <textarea id="ftl-input" name="text" maxlength="1500" required aria-describedby="ftl-hint">hey so basically our app is really good at helping teams to write docs faster and its easy to use and also it has templates for alot of things</textarea>
+        <p class="ftl-hint" id="ftl-hint">Up to 1,500 characters.</p>
+        <label for="ftl-action">What should the AI do?</label>
+        <select id="ftl-action" name="action">
+          <option value="improve">Improve clarity</option>
+          <option value="shorten">Shorten</option>
+          <option value="grammar">Fix grammar and spelling</option>
+          <option value="formal">Make it professional</option>
+          <option value="continue">Continue writing</option>
+        </select>
+        <p class="ftl-hint"></p>
+        <button class="ftl-btn" type="submit">Edit my text</button>
+      {% elif ft.try == 'prompt' %}
+        <label for="ftl-input">Your rough prompt</label>
+        <textarea id="ftl-input" name="prompt" maxlength="2000" required aria-describedby="ftl-hint">write a blog post about remote work</textarea>
+        <p class="ftl-hint" id="ftl-hint">Up to 2,000 characters. Works for chat and image prompts.</p>
+        <button class="ftl-btn" type="submit">Optimize prompt</button>
+      {% elif ft.try == 'caption' %}
+        <label for="ftl-input">Choose an image</label>
+        <input id="ftl-input" name="image_file" type="file" accept="image/jpeg,image/png,image/webp,image/gif" required aria-describedby="ftl-hint">
+        <p class="ftl-hint" id="ftl-hint">JPEG, PNG, WebP or GIF up to 4 MB. Captioning can take 10 to 60 seconds.</p>
+        <img id="ftl-preview-img" class="ftl-preview-img" alt="Preview of the image you chose" hidden>
+        <button class="ftl-btn" type="submit">Caption image</button>
+      {% endif %}
+      </form>
+      <p id="ftl-status" class="ftl-status" role="status" aria-live="polite"></p>
+      <div id="ftl-out" class="ftl-out" hidden tabindex="-1"></div>
+    </section>
+    <aside class="ftl-cta" aria-labelledby="ftl-cta-h">
+      <h2 id="ftl-cta-h">Need more than a preview?</h2>
+      <p>Free previews are limited to a few a day. The full {{ ft.name }} includes:</p>
+      <ul>{% for p in ft.paid %}<li>{{ p }}</li>{% endfor %}</ul>
+      <div class="ftl-actions">
+        <a class="ftl-btn" href="/subscribe">See plans</a>
+        {% if ft_slug == 'ai-text-editor' %}<a class="ftl-btn ftl-btn--ghost" href="/signup?next=%2Fai-text-editor">Create a free account</a>
+        {% else %}<a class="ftl-btn ftl-btn--ghost" href="/login?next={{ ft.path | replace('/', '%2F') }}">Log in</a>{% endif %}
+      </div>
+      <p style="margin:14px 0 0;font-size:.92rem">Building something? The same models are available through the <a class="ftl-inline" href="/docs">Text Generator API</a>, or try them in the <a class="ftl-inline" href="/playground">playground</a>.</p>
+    </aside>
+  </div>
+  <section class="ftl-sec" aria-labelledby="ftl-how-h">
+    <h2 id="ftl-how-h">How it works</h2>
+    <ol class="ftl-steps">{% for s in ft.steps %}<li>{{ s }}</li>{% endfor %}</ol>
+  </section>
+{% endif %}
+  <section class="ftl-sec ftl-two" aria-label="About {{ ft.name }}">
+    {% for h, body in ft.sections %}<div><h2>{{ h }}</h2><p>{{ body }}</p></div>{% endfor %}
+  </section>
+  <section class="ftl-sec ftl-faq" aria-labelledby="ftl-faq-h">
+    <h2 id="ftl-faq-h">{{ ft.name }} FAQ</h2>
+    {% for q, a in ft.faq %}<details{% if loop.first %} open{% endif %}><summary>{{ q }}</summary><p>{{ a }}</p></details>{% endfor %}
+  </section>
+  <section class="ftl-sec" aria-labelledby="ftl-more-h">
+    <h2 id="ftl-more-h">More free AI tools</h2>
+    <ul class="ftl-links">
+    {% for slug in ft_order if slug != ft_slug %}{% set o = free_tool_landings[slug] %}<li><a href="{{ o.path }}"><strong>{{ o.name }}</strong><span>{{ o.short }}</span></a></li>{% endfor %}
+      <li><a href="/playground"><strong>AI Playground</strong><span>Try text generation models with your own prompts</span></a></li>
+      <li><a href="/prompts"><strong>Prompt Database</strong><span>Ready-made prompts by model and use case</span></a></li>
+      <li><a href="/tools"><strong>All tools</strong><span>Every Text Generator tool in one place</span></a></li>
+    </ul>
+  </section>
+</div>
+{% if ft_full %}
+<script>
+(function () {
+  var form = document.getElementById('ftl-form'); if (!form) return;
+  var kind = form.dataset.kind, status = document.getElementById('ftl-status'), out = document.getElementById('ftl-out');
+  var btn = form.querySelector('button[type=submit]'), input = document.getElementById('ftl-input');
+  var urls = {domain: '/api/free-tools/domain-ideas', edit: '/api/free-tools/edit', prompt: '/api/free-tools/prompt', caption: '/api/free-tools/caption'};
+  function el(tag, text, cls) { var e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; }
+  function say(msg, err) { status.textContent = msg; status.classList.toggle('is-error', !!err); }
+  function upsell(data) {
+    var p = el('p'); p.append('Free preview. '); var a = el('a', 'See plans for full access'); a.href = data.upgrade_url || '/subscribe'; p.append(a, '.');
+    return p;
+  }
+  function copyBtn(text) {
+    var b = el('button', 'Copy', 'ftl-btn ftl-btn--ghost'); b.type = 'button';
+    b.addEventListener('click', function () { navigator.clipboard && navigator.clipboard.writeText(text).then(function () { say('Copied to clipboard.'); }); });
+    return b;
+  }
+  if (kind === 'caption') {
+    input.addEventListener('change', function () {
+      var img = document.getElementById('ftl-preview-img'), f = input.files && input.files[0];
+      if (f) { img.src = URL.createObjectURL(f); img.hidden = false; } else { img.hidden = true; }
+    });
+  }
+  form.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    if (kind === 'caption' ? !(input.files && input.files[0]) : !input.value.trim()) { say('Please fill in the field first.', true); input.focus(); return; }
+    var opts = {method: 'POST', credentials: 'same-origin'};
+    if (kind === 'caption') { var fd = new FormData(); fd.append('image_file', input.files[0]); opts.body = fd; }
+    else {
+      var body = {}; body[input.name] = input.value.trim();
+      if (kind === 'edit') body.action = document.getElementById('ftl-action').value;
+      opts.headers = {'Content-Type': 'application/json'}; opts.body = JSON.stringify(body);
+    }
+    btn.disabled = true; out.hidden = true; out.textContent = '';
+    say(kind === 'caption' ? 'Captioning your image…' : kind === 'domain' ? 'Generating names and checking the registry…' : 'Working on it…');
+    fetch(urls[kind], opts).then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return {ok: r.ok, d: d}; }); })
+      .then(function (res) {
+        var d = res.d;
+        if (!res.ok) {
+          say(d.detail || 'Something went wrong. Please try again.', true);
+          if (d.upgrade_url) { out.append(upsell(d)); out.hidden = false; }
+          return;
+        }
+        if (kind === 'domain') {
+          var ul = el('ul');
+          (d.domains || []).forEach(function (x) {
+            var li = el('li'), left = el('div'); left.append(el('strong', x.domain)); if (x.why) { left.append(el('br'), el('span', x.why)); }
+            li.append(left, el('span', x.status === 'available' ? 'Available' : x.status === 'taken' ? 'Taken' : 'Unknown', 'ftl-pill ' + (x.status || 'unknown')));
+            ul.append(li);
+          });
+          out.append(el('h3', 'Domain ideas'), ul);
+          say((d.domains || []).filter(function (x) { return x.status === 'available'; }).length + ' of ' + (d.domains || []).length + ' names look available.');
+        } else if (kind === 'prompt') {
+          out.append(el('h3', 'Improved prompt'), el('pre', d.prompt), copyBtn(d.prompt));
+          if (d.changes && d.changes.length) { var cl = el('ul'); d.changes.forEach(function (c) { cl.append(el('li', c)); }); out.append(el('h3', 'What changed'), cl); }
+          say('Your improved prompt is ready.');
+        } else if (kind === 'edit') {
+          out.append(el('h3', 'Result'), el('pre', d.text), copyBtn(d.text)); say('Done.');
+        } else {
+          out.append(el('h3', 'Caption'), el('pre', d.caption), copyBtn(d.caption)); say('Caption ready.');
+        }
+        out.append(upsell(d)); out.hidden = false; out.focus();
+      })
+      .catch(function () { say('Network error. Please try again.', true); })
+      .finally(function () { btn.disabled = false; });
+  });
+})();
+</script>
+{% endif %}

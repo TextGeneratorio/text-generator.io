@@ -194,6 +194,8 @@ SITEMAP_STATIC = [
     ("/playground", "0.7"), ("/use-cases", "0.7"), ("/blog", "0.7"), ("/guides", "0.8"),
     ("/agents", "0.8"), ("/how-it-works", "0.5"), ("/about", "0.4"), ("/contact", "0.3"),
     ("/prompts", "0.5"), ("/tools", "0.6"), ("/selfhosting", "0.5"),
+    ("/tools/domain-generator", "0.7"), ("/ai-text-editor", "0.7"), ("/tools/prompt-optimizer", "0.7"),
+    ("/tools/image-captioning-ai", "0.7"),
     ("/voice-chat", "0.5"), ("/text-to-speech", "0.5"), ("/speech-to-text", "0.5"),
     ("/privacy", "0.1"), ("/terms", "0.1"),
 ]

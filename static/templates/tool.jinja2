@@ -6,14 +6,18 @@
 {% set seo_image = "https://text-generator.io/static/img/og/tools/" ~ tool_slug ~ ".jpg" %}
 {% set seo_app_name = tool_name %}
 {% set seo_app_description = meta_description %}
+{% set ft = free_tool_landings.get(tool_slug) if free_tool_landings is defined else None %}
+{% set ft_logged_in = request.cookies.get("session_secret") if request is defined and request else None %}
+{% set ft_full = ft and (subscription_required or (not ft_logged_in and not ft.premium)) %}
+{% if ft %}{% set meta_description = ft.description %}{% set seo_app_name = ft.name %}{% set seo_app_description = ft.description %}{% endif %}
 
 {% block headers %}
     <meta charset="utf-8">
-    <title>{{ tool_name }} - Text Generator Tools</title>
+    <title>{{ ft.title if ft else tool_name ~ " - Text Generator Tools" }}</title>
     <meta name="description" content="{{ meta_description }}">
 
     <meta name="keywords" content="{{ meta_keywords }}">
-    <meta property="og:title" content="{{ tool_name }} - Text Generator Tools">
+    <meta property="og:title" content="{{ ft.title if ft else tool_name ~ " - Text Generator Tools" }}">
     <meta property="og:url" content="https://text-generator.io{{ tool_url }}">
     <meta property="og:image" content="{{ seo_image }}">
     <meta property="og:description" content="{{ meta_description }}">
@@ -22,6 +26,11 @@
 {% endblock %}
 
 {% block mainbody %}
+    {% if ft_full %}
+    {% set ft_slug = tool_slug %}{% include 'templates/tools/_free_landing.jinja2' %}
+    {% else %}
     {% include tooltemplate %}
+    {% if ft %}{% set ft_slug = tool_slug %}{% include 'templates/tools/_free_landing.jinja2' %}{% endif %}
+    {% endif %}
     {% include 'templates/shared/share_bar.jinja2' %}
 {% endblock %}
