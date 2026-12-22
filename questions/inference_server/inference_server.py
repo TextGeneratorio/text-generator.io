@@ -3033,7 +3033,7 @@ def write_wav(processed_np_speech, rate):
     # todo fix to use io.BytesIO
     bytes = BytesIO()
     bytes.name = "audio.wav"
-    sf.write(bytes, processed_np_speech, rate, subtype="PCM_24")
+    sf.write(bytes, processed_np_speech, rate, subtype="PCM_16")
     # bytesio to bytes
     return bytes.getvalue()
 
