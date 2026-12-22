@@ -45,6 +45,10 @@ Text generator also has routes for speech to text and speech generation.
 
 See https://text-generator.io/docs
 
+### Prompt tools
+
+Use the [Prompt Improver](https://text-generator.io/tools/prompt-improver) to turn a task into a prompt for a coding agent. The tool runs in your browser and requires no account.
+
 ### Clone
 
 ```shell
