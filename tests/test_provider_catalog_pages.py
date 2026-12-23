@@ -1,6 +1,7 @@
 from fastapi.testclient import TestClient
 
 from main import app
+from tests.asset_helpers import assert_asset
 
 client = TestClient(app)
 
@@ -19,7 +20,7 @@ def test_homepage_presents_router_providers_and_open_source():
     assert "github.com/TextGeneratorio/text-generator.io" in response.text
     # This stylesheet must be same-origin: the static CDN can retain an older
     # copy during an application deploy and previously left new sections raw.
-    assert 'href="/static/css/site-redesign.css?v=13"' in response.text
+    assert_asset(response.text, "/static/css/site-redesign.css")
     # The IndieHunt badge now belongs to the global footer, after the homepage CTA.
     assert response.text.index("tg-final-cta") < response.text.index("indiehunt-badge")
 

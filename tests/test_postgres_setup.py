@@ -2,13 +2,19 @@ import os
 
 import pytest
 from sqlalchemy import create_engine, text
+from sqlalchemy.engine import make_url
 from sqlalchemy.orm import sessionmaker
 
 from questions.db_models_postgres import Base, User
 
-DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://postgres:password@localhost:5432/textgen")
+# This module drops every table when it finishes, so it never falls back to DATABASE_URL.
+TEST_DATABASE_URL = os.getenv("TEST_POSTGRES_URL", "")
+if not TEST_DATABASE_URL:
+    pytest.skip("set TEST_POSTGRES_URL to a throwaway database", allow_module_level=True)
+if "test" not in (make_url(TEST_DATABASE_URL).database or ""):
+    pytest.fail("TEST_POSTGRES_URL must name a database containing 'test'", pytrace=False)
 
-engine = create_engine(DATABASE_URL)
+engine = create_engine(TEST_DATABASE_URL)
 SessionLocal = sessionmaker(bind=engine)
 
 

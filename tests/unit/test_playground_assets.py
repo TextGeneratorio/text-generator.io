@@ -4,6 +4,8 @@ import types
 
 from starlette.testclient import TestClient
 
+from tests.asset_helpers import assert_asset
+
 os.environ["DATABASE_URL"] = "sqlite:///:memory:"
 os.environ["BCRYPT_ROUNDS"] = "4"
 os.environ["BCRYPT_PEPPER"] = "pepper"
@@ -32,7 +34,7 @@ def test_playground_uses_same_origin_app_scripts():
     assert 'src="/static/libs/codemirror.js"' in response.text
     assert 'src="/static/libs/javascript.js?v=2"' in response.text
     assert 'src="/static/js/subscription-modal.js"' in response.text
-    assert "loadScript('/static/js/playground.js?v=10'" in response.text
+    assert_asset(response.text, "/static/js/playground.js")
     assert 'href="/static/libs/styles/atom-one-dark.css"' in response.text
     assert 'href="/static/libs/select2/dist/css/select2.min.css"' in response.text
     assert 'href="/static/libs/codemirror.css"' in response.text
@@ -132,6 +134,9 @@ def test_generate_proxy_forwards_to_local_inference(monkeypatch):
         status_code = 200
         content = b'[{"generated_text":"Hello world"}]'
         headers = {"content-type": "application/json"}
+
+        def json(self):
+            return [{"generated_text": "Hello world"}]
 
     def fake_post(url, *, json, headers, timeout):
         captured.update(url=url, json=json, headers=headers, timeout=timeout)

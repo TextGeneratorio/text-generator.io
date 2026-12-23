@@ -37,7 +37,7 @@ async def index(request: Request):
 
 
 @app.get("/test", response_class=HTMLResponse)
-async def test(request: Request):
+async def base_page(request: Request):
     base_vars = get_base_template_vars(request)
     return templates.TemplateResponse("templates/base.jinja2", base_vars)
 

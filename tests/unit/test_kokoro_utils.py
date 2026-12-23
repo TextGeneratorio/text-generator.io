@@ -1,12 +1,17 @@
+import ast
 import re
 import types
 from pathlib import Path
 
-# Load only the text-normalization helpers from kokoro.py to avoid heavy deps
-lines = Path("questions/inference_server/kokoro.py").read_text().splitlines()
-code = "\n".join([l for l in lines[0:96] if "phonemizer" not in l and "torch" not in l])
+# Load only the text-normalization helpers to avoid torch and phonemizer
+SOURCE = Path("questions/inference_server/kokoro.py")
+WANTED = {"split_num", "flip_money", "point_num", "normalize_text"}
+tree = ast.parse(SOURCE.read_text())
+tree.body = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in WANTED]
+assert {n.name for n in tree.body} == WANTED
 mod = types.ModuleType("kokoro_utils")
-exec(code, mod.__dict__)
+mod.re = re
+exec(compile(tree, str(SOURCE), "exec"), mod.__dict__)
 
 
 def test_split_num_year():

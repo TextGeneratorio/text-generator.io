@@ -12,7 +12,7 @@ def test_tool_fixture_urls_match_template_slugs():
             continue
 
         url_slug = url.removeprefix("/tools/")
-        template_path = repo_root / "static" / "templates" / "tools" / f"{url_slug}.jinja2"
+        template_path = repo_root / tool.get("template", f"static/templates/tools/{url_slug}.jinja2")
 
         assert slug == url_slug
         assert template_path.exists(), f"Missing template for {slug}: {template_path}"

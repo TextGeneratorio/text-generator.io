@@ -1,3 +1,4 @@
+import json
 import shutil
 import subprocess
 from html.parser import HTMLParser
@@ -12,18 +13,21 @@ class InlineScriptParser(HTMLParser):
     def __init__(self):
         super().__init__()
         self._in_inline_script = False
+        self._is_json = False
         self.scripts = []
+        self.json_blocks = []
 
     def handle_starttag(self, tag, attrs):
         if tag != "script":
             return
 
-        attr_names = {name for name, _value in attrs}
-        self._in_inline_script = "src" not in attr_names
+        attrs = dict(attrs)
+        self._in_inline_script = "src" not in attrs
+        self._is_json = "json" in (attrs.get("type") or "")
 
     def handle_data(self, data):
         if self._in_inline_script and data.strip():
-            self.scripts.append(data)
+            (self.json_blocks if self._is_json else self.scripts).append(data)
 
     def handle_endtag(self, tag):
         if tag == "script":
@@ -43,6 +47,8 @@ def test_kubernetes_docs_inline_scripts_parse(tmp_path):
     parser.feed(response.text)
 
     assert parser.scripts
+    for block in parser.json_blocks:
+        json.loads(block)
 
     for index, script in enumerate(parser.scripts):
         script_path = tmp_path / f"inline-script-{index}.js"
