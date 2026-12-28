@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Learn Text Generator's request and response format with a local API simulator. No credentials or API calls.">
+<link rel="icon" href="data:,">
+<title>Your first text completion | Text Generator</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6fb;color:#172b40;font:1rem/1.55 system-ui,sans-serif}
+main{max-width:1130px;margin:auto;padding:0 clamp(14px,4vw,46px) 44px}
+header,.row,nav{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header{padding:22px 0;border-bottom:1px solid #cfdae6}
+a{color:#205198;text-underline-offset:3px;font-weight:650}
+header>a{text-decoration:none;color:#172b40;font-size:1.1rem;font-weight:800}
+nav{font-size:.95rem;gap:22px}
+.tag{background:#ceefe5;color:#145845;padding:5px 11px;font-size:.82rem;font-weight:750;border-radius:20px}
+.intro{margin:36px 0 26px}
+h1{font-size:clamp(2rem,5vw,3.4rem);line-height:1.09;letter-spacing:-.045em;margin:14px 0}
+h2{margin:0;font-size:1.2rem;letter-spacing:-.02em}
+p{margin:10px 0;color:#40566d}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+section,details{padding:clamp(15px,2.5vw,26px);background:white;border:1px solid #d7e0ed;border-radius:20px}
+section{display:flex;flex-direction:column;gap:14px}
+section p{margin:0;font-size:.93rem}
+label,summary{font-weight:650}
+button,select{font:inherit;border:1px solid #b9c9d9;border-radius:10px;color:#193960;background:#fff;min-height:44px;padding:8px 13px;cursor:pointer;max-width:100%}
+button{font-weight:650}
+button:hover,select:hover{background:#edf4ff}
+button:disabled{opacity:.55;cursor:not-allowed}
+#run{background:#2055c7;color:white;border:0;padding-inline:20px}
+#run:hover{background:#163c96}
+textarea,pre,code{font: .92rem/1.6 ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+textarea,pre{margin:0;border-radius:12px;width:100%;padding:16px;white-space:pre-wrap}
+textarea{font-size:1rem;background:#f6f9ff;border:1px solid #b9c9d9;color:#17364e;resize:vertical;min-height:218px}
+pre{background:#11283e;color:#e2f2ff;flex:1;min-height:134px}
+#status{font-size:.9rem;font-weight:700;color:#14654f}
+#status.error{color:#ad241e}
+details{margin:18px 0}
+summary{cursor:pointer}
+details pre{margin:12px 0}
+:focus-visible{outline:3px solid #d77800;outline-offset:3px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.intro{margin:24px 0 18px}header{padding-block:14px}nav{gap:12px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <a href="/">Text Generator</a>
+  <nav><a href="/docs">API docs</a><a href="/account">Account</a></nav>
+</header>
+<div class="intro">
+  <span class="tag">Browser simulation · No key needed</span>
+  <h1>Your first text completion</h1>
+  <p>Run an example, change the JSON and try again. This page uses fixed examples, not a live model. No requests are sent to the API, and no credits are used.</p>
+  <code>POST https://text-generator.io/api/v1/generate</code>
+</div>
+<noscript>Enable JavaScript to run this local demo, or read the API docs above.</noscript>
+<div class="grid">
+  <section>
+    <h2>1. Build a request</h2>
+    <div class="row">
+      <label for="sample">Example</label>
+      <select id="sample">
+        <option value="story">Finish a story</option>
+        <option value="list">Make a list</option>
+        <option value="broken">Fix a missing field</option>
+      </select>
+    </div>
+    <label for="body">Request JSON</label>
+    <textarea id="body" spellcheck="false" autocomplete="off" autocapitalize="off" maxlength="1600" aria-describedby="hint"></textarea>
+    <p id="hint">Use sample text only. Never paste credentials. The simulator accepts text, max_length (1–100) and temperature (0–1).</p>
+    <div class="row">
+      <button id="run">Run mock</button>
+      <button id="reset">Reset example</button>
+    </div>
+  </section>
+  <section>
+    <h2>2. Read the response</h2>
+    <div id="status" role="status" aria-live="polite"></div>
+    <pre id="response" aria-label="Mock response"></pre>
+    <p id="explanation"></p>
+    <button id="repair" hidden>Restore missing text</button>
+    <button id="copy" disabled>Copy request JSON</button>
+    <p id="notice" role="status"></p>
+  </section>
+</div>
+<details id="python">
+  <summary>3. Parse the example in Python</summary>
+  <p>Run a valid mock, then copy this self-contained Python 3 example. It reads the same sample response locally, without a network connection or dependencies.</p>
+  <pre id="code">Run the mock first.</pre>
+  <button id="copy-python" disabled>Copy Python</button>
+  <p id="python-notice" role="status"></p>
+</details>
+<p>Ready for a real request? Check the <a href="/docs">endpoint documentation</a> and your <a href="/account">account</a> first. Live usage can incur charges. Keep keys in server-side environment variables.</p>
+</main>
+<script>
+(() => {
+  const el = id => document.getElementById(id);
+  const input = el('body');
+  const examples = {
+    story: {text: 'As the tide went out,', max_length: 24, temperature: 0.7},
+    list: {text: 'Three items for a day hike:', max_length: 24, temperature: 0},
+    broken: {max_length: 24, temperature: 0.7}
+  };
+  function clear() {
+    el('notice').textContent = el('python-notice').textContent = '';
+    el('copy').disabled = el('copy-python').disabled = el('repair').hidden = true;
+    el('code').textContent = 'Run the mock first.';
+    el('status').className = '';
+    el('status').textContent = 'Ready to simulate';
+    el('response').textContent = 'Your response will appear here.';
+    el('explanation').textContent = 'The API returns a list of results. This exercise shows one.';
+    input.removeAttribute('aria-invalid');
+  }
+  function reset() {
+    input.value = JSON.stringify(examples[el('sample').value], null, 2);
+    clear();
+  }
+  function fail(message) {
+    input.setAttribute('aria-invalid','true');
+    el('status').className = 'error';
+    el('status').textContent = 'Check the request';
+    el('response').textContent = message;
+    el('explanation').textContent = 'This is local feedback, not an API error response.';
+  }
+  function run() {
+    clear();
+    let req;
+    try { req = JSON.parse(input.value); }
+    catch { return fail('Invalid JSON. Use double quotes and remove trailing commas.'); }
+    if (!req || typeof req !== 'object' || Array.isArray(req)) return fail('Use a JSON object enclosed by braces.');
+    if (Object.keys(req).some(key => !['text','max_length','temperature'].includes(key))) return fail('Use only the three supported fields in this exercise.');
+    if (typeof req.text !== 'string' || !req.text.trim()) {
+      el('repair').hidden = false;
+      return fail('Add a non-empty "text" string to tell the model what to complete.');
+    }
+    const {text, max_length: limit = 100, temperature = 0.7} = req;
+    if (!Number.isInteger(limit) || limit < 1 || limit > 100) return fail('For this example, choose a whole number from 1 to 100 for max_length.');
+    if (typeof temperature !== 'number' || temperature < 0 || temperature > 1) return fail('For this example, enter a number from 0 to 1 for temperature.');
+    const continuation = el('sample').value === 'list'
+      ? (temperature < 0.5 ? ' water, a map and sunscreen.' : ' a compass, a raincoat and trail mix.')
+      : (temperature < 0.5 ? ' a row of rock pools appeared.' : ' a staircase appeared beneath the waves.');
+    const words = continuation.trim().split(' ');
+    const mock = [{generated_text: text + ' ' + words.slice(0, limit).join(' '),
+      stop_reason: words.length > limit ? 'max_length' : 'stop'}];
+    el('status').textContent = 'Mock complete · one result';
+    el('response').textContent = JSON.stringify(mock, null, 2);
+    el('explanation').textContent = 'generated_text includes your input. This demo switches between two endings at temperature 0.5 and counts words instead of tokens. Real output varies.';
+    const raw = JSON.stringify(JSON.stringify(mock));
+    el('code').textContent = 'import json\n\nresults = json.loads(' + raw + ')\nprint(results[0]["generated_text"])';
+    el('copy').disabled = el('copy-python').disabled = false;
+  }
+  function copy(source, notice) {
+    return async () => {
+      try {
+        await navigator.clipboard.writeText(source.value ?? source.textContent);
+        notice.textContent = 'Copied.';
+      } catch {
+        if (source === input) input.select();
+        else window.getSelection().selectAllChildren(source);
+        notice.textContent = 'Text selected. Use your device’s Copy command.';
+      }
+    };
+  }
+  el('run').onclick = run;
+  el('sample').onchange = el('reset').onclick = reset;
+  input.oninput = clear;
+  el('repair').onclick = () => {
+    input.value = JSON.stringify({...JSON.parse(input.value), text: examples.story.text}, null, 2);
+    run();
+  };
+  el('copy').onclick = copy(input, el('notice'));
+  el('copy-python').onclick = copy(el('code'), el('python-notice'));
+  reset();
+})();
+</script>
+</body>
+</html>
