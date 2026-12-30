@@ -59,24 +59,8 @@ profiles/inference_speedscope.json
 profiles
 tmp*/
 torchinductor_root/
-monitors/monitor_api.log
-monitors/monitor_site.log
 onnxtests/
-monitors/monitor_inference_agent.log
-monitors/claude_inference_fix.log
-monitors/codex_inference_fix.log
-monitors/*.log
-monitoring/logs/
-monitoring/runtime/
 visualbench/shots/
-monitoring/*
-!monitoring/AGENTS.md
-!monitoring/README.md
-!monitoring/monitor_500s.py
-!monitoring/service_probe.py
-!monitoring/systemd/
-monitoring/systemd/*
-!monitoring/systemd/text-generator-500-monitor.service
 
 # local training workbench (not committed)
 llmtraining/
@@ -96,3 +80,14 @@ visual_bench/
 *.mp4
 *.webm
 *.zip
+
+# Host operations are maintained outside public source.
+/monitoring/
+/.monitoring/
+/monitors/
+/monitor/
+/tests/unit/test_monitor_500s.py
+/tests/unit/test_monitor_500s_gate.py
+/tests/unit/test_monitor_api.py
+/tests/unit/test_monitor_inference_agent.py
+/tests/unit/test_service_probe.py
